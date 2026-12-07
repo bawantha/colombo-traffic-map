@@ -1,0 +1,27 @@
+{
+  "timezone": "Asia/Colombo",
+  "billingTimezone": "UTC",
+  "windowStart": "07:00",
+  "windowEnd": "02:00",
+  "slotIntervalMinutes": 30,
+  "dayProfiles": ["weekday", "saturday", "sunday"],
+  "routingPreference": "TRAFFIC_AWARE",
+  "trafficOnPolyline": "peaks",
+  "peakSlots": ["07:30", "08:00", "08:30", "09:00", "16:30", "17:00", "17:30", "18:00", "18:30"],
+  "maxViaPoints": 10,
+  "requestPauseSeconds": 0.2,
+  "caps": {
+    "proMonthly": 4500,
+    "enterpriseMonthly": 950
+  },
+  "publishedFreeMonthly": {
+    "pro": 5000,
+    "enterprise": 1000,
+    "note": "Global list prices as of 2026-11-19. TRAFFIC_AWARE is Routes: Compute Routes Pro (SKU 02F7-1B55-DC90), 5,000 free requests per month. extraComputations TRAFFIC_ON_POLYLINE bills the same request as Routes: Compute Routes Enterprise (SKU 6EBD-08E5-319A), 1,000 free requests per month, and replaces the Pro charge for that request. A project billed in India has higher free caps; raise caps here only if that is your billing account. These caps sit under the published free totals so retries do not cross them."
+  },
+  "ratioBands": {
+    "slow": 1.15,
+    "heavy": 1.4,
+    "jammed": 1.8
+  }
+}

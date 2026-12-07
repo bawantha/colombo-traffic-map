@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "provider": "google_routes",
+  "mode": "observed",
+  "label": "Observed Routes API calls",
+  "timezone": "Asia/Colombo",
+  "routingPreference": "TRAFFIC_AWARE",
+  "generatedAt": null,
+  "samples": []
+}

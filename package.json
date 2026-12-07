@@ -1,0 +1,39 @@
+{
+  "name": "colombo-traffic-desk",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "sync-data": "node scripts/sync-data.mjs",
+    "dev": "node scripts/sync-data.mjs && next dev --turbopack -H 0.0.0.0 -p 43123",
+    "prebuild": "node scripts/sync-data.mjs",
+    "build": "next build",
+    "start": "python3 -m http.server 43123 --directory out",
+    "lint": "eslint",
+    "test": "tsx --test tests/*.test.ts && python3 collector/test_sweep.py"
+  },
+  "dependencies": {
+    "@radix-ui/react-slot": "^1.5.2",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "leaflet": "^1.9.4",
+    "next": "15.5.29",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "react-leaflet": "^5.0.0",
+    "recharts": "^3.11.3",
+    "tailwind-merge": "^3.7.3"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3",
+    "@tailwindcss/postcss": "^4",
+    "@types/leaflet": "^1.9.23",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "15.5.29",
+    "tailwindcss": "^4",
+    "tsx": "^4.23.15",
+    "typescript": "^5"
+  }
+}

@@ -1,0 +1,1 @@
+mode,day_kind,slot,segment_id,segment_name,direction,direction_label,areas,median_speed_kmh,median_free_flow_speed_kmh,median_duration_s,median_static_duration_s,median_congestion_ratio,median_distance_m,normal_share,slow_share,jam_share,sample_count,day_count,speed_intervals,possible_detour
