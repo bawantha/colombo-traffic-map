@@ -141,22 +141,51 @@ test("map colors use returned intervals only", () => {
   assert.equal(shares.SLOW, 0);
 });
 
-test("shipped files contain no samples and the catalogue fits the free tier", () => {
-  for (const name of ["data/typical.json", "data/observed.json"]) {
-    const document = readJson(name) as { samples: unknown[] };
-    assert.deepEqual(document.samples, []);
+test("shipped typical samples match the catalogue and the plan fits the free tier", () => {
+  const catalog = readJson("data/segments.json") as Catalog;
+  const collection = readJson("data/collection.json") as CollectionConfig & { timezone: string };
+  const typical = readJson("data/typical.json") as { timezone: string; samples: Sample[] };
+  const observed = readJson("data/observed.json") as { samples: Sample[] };
+  assert.equal(collection.timezone, "Asia/Colombo");
+  assert.equal(typical.timezone, "Asia/Colombo");
+  assert.ok(Array.isArray(typical.samples));
+  assert.ok(typical.samples.length > 0);
+  assert.ok(Array.isArray(observed.samples));
+
+  const slots = generateSlots(collection.windowStart, collection.windowEnd, collection.slotIntervalMinutes);
+  assert.equal(slots.length, 39);
+  assert.equal(slots[0], "07:00");
+  assert.equal(slots.at(-1), "02:00");
+  const slotSet = new Set(slots);
+  const profiles = new Set(collection.dayProfiles);
+  assert.equal(profiles.size, 3);
+  assert.ok(profiles.has("weekday") && profiles.has("saturday") && profiles.has("sunday"));
+  const directionsBySegment = new Map(
+    catalog.segments.map((segment) => [segment.id, new Set(segment.directions.map((direction) => direction.id))]),
+  );
+
+  function assertSampleShape(label: string, sample: Sample, index: number) {
+    const directions = directionsBySegment.get(sample.segmentId);
+    assert.ok(directions, `${label} sample ${index} segmentId ${sample.segmentId}`);
+    assert.ok(directions.has(sample.direction), `${label} sample ${index} direction ${sample.direction}`);
+    assert.ok(slotSet.has(sample.slot), `${label} sample ${index} slot ${sample.slot}`);
+    assert.ok(profiles.has(sample.dayKind), `${label} sample ${index} dayKind ${sample.dayKind}`);
+    const { ratio } = speeds(sample.distanceM, sample.durationS, sample.staticDurationS);
+    assert.ok(ratio != null && Number.isFinite(ratio) && ratio > 0, `${label} sample ${index} ratio ${String(ratio)}`);
   }
+
+  typical.samples.forEach((sample, index) => assertSampleShape("typical", sample, index));
+  observed.samples.forEach((sample, index) => assertSampleShape("observed", sample, index));
+
   assert.equal(samplesToCsv([], { segments: [] }, generateSlots(), "typical").startsWith(CSV_HEADER), true);
   assert.equal(samplesToCsv([], { segments: [] }, generateSlots(), "typical").trim().split("\n").length, 1);
-  const catalog = readJson("data/segments.json") as Catalog;
   const directed = catalog.segments.reduce((sum, segment) => sum + segment.directions.length, 0);
   assert.ok(directed > 0);
-  const slots = generateSlots(config.windowStart, config.windowEnd, config.slotIntervalMinutes);
-  const plan = planCalls(directed, slots, config);
-  assert.ok(plan.typicalEnterprise <= config.caps.enterpriseMonthly);
-  assert.ok(plan.typicalPro <= config.caps.proMonthly);
+  const plan = planCalls(directed, slots, collection);
+  assert.ok(plan.typicalEnterprise <= collection.caps.enterpriseMonthly);
+  assert.ok(plan.typicalPro <= collection.caps.proMonthly);
   assert.deepEqual(
-    config.peakSlots.filter((slot) => !slots.includes(slot)),
+    collection.peakSlots.filter((slot) => !slots.includes(slot)),
     [],
   );
   for (const segment of catalog.segments) {
@@ -165,7 +194,7 @@ test("shipped files contain no samples and the catalogue fits the free tier", ()
       assert.ok(point[1] >= 79.8 && point[1] <= 80.02);
     }
     for (const direction of segment.directions) {
-      assert.ok(direction.via.length <= config.maxViaPoints);
+      assert.ok(direction.via.length <= collection.maxViaPoints);
     }
   }
 });

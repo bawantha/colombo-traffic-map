@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import sys
 import tempfile
@@ -189,18 +190,48 @@ class BudgetTests(unittest.TestCase):
         self.assertLessEqual(plan["typicalEnterprise"], config["caps"]["enterpriseMonthly"])
         self.assertLessEqual(plan["typicalPro"], config["caps"]["proMonthly"])
 
-    def test_shipped_catalog_fits_and_has_no_samples(self):
-        for name in ("typical.json", "observed.json"):
-            document = json.loads((ROOT / "data" / name).read_text())
-            self.assertEqual(document["samples"], [])
+    def test_shipped_catalog_fits_and_samples_have_valid_shape(self):
         segments_path = ROOT / "data" / "segments.json"
         if not segments_path.exists():
             self.skipTest("segments not built yet")
         catalog = json.loads(segments_path.read_text())
         config = json.loads((ROOT / "data" / "collection.json").read_text())
+        typical = json.loads((ROOT / "data" / "typical.json").read_text())
+        observed = json.loads((ROOT / "data" / "observed.json").read_text())
+        self.assertEqual(config["timezone"], "Asia/Colombo")
+        self.assertEqual(typical["timezone"], "Asia/Colombo")
+        slots = generate_slots(config["windowStart"], config["windowEnd"], config["slotIntervalMinutes"])
+        self.assertEqual(len(slots), 39)
+        self.assertEqual(slots[0], "07:00")
+        self.assertEqual(slots[-1], "02:00")
+        slot_set = set(slots)
+        profiles = set(config["dayProfiles"])
+        self.assertEqual(profiles, {"weekday", "saturday", "sunday"})
+        known = {seg["id"]: {direction["id"] for direction in seg["directions"]} for seg in catalog["segments"]}
+
+        def check(label, samples):
+            self.assertIsInstance(samples, list)
+            for index, sample in enumerate(samples):
+                segment_id = sample.get("segmentId")
+                self.assertIn(segment_id, known, f"{label} sample {index} segmentId {segment_id}")
+                direction = sample.get("direction")
+                self.assertIn(direction, known[segment_id], f"{label} sample {index} direction {direction}")
+                slot = sample.get("slot")
+                self.assertIn(slot, slot_set, f"{label} sample {index} slot {slot}")
+                day_kind = sample.get("dayKind")
+                self.assertIn(day_kind, profiles, f"{label} sample {index} dayKind {day_kind}")
+                _, _, ratio = speeds(sample.get("distanceM"), sample.get("durationS"), sample.get("staticDurationS"))
+                self.assertIsNotNone(ratio, f"{label} sample {index} ratio missing")
+                self.assertTrue(math.isfinite(ratio), f"{label} sample {index} ratio {ratio}")
+                self.assertGreater(ratio, 0, f"{label} sample {index} ratio {ratio}")
+
+        self.assertGreater(len(typical["samples"]), 0)
+        check("typical", typical["samples"])
+        check("observed", observed["samples"])
+
         directed = sum(len(seg["directions"]) for seg in catalog["segments"])
         self.assertGreater(directed, 0)
-        plan = plan_calls(directed, generate_slots(config["windowStart"], config["windowEnd"], config["slotIntervalMinutes"]), config)
+        plan = plan_calls(directed, slots, config)
         self.assertLessEqual(plan["typicalEnterprise"], config["caps"]["enterpriseMonthly"])
         self.assertLessEqual(plan["typicalPro"], config["caps"]["proMonthly"])
         for seg in catalog["segments"]:
